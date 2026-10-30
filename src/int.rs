@@ -293,11 +293,11 @@ mod tests {
         assert_eq!(15, U15::BITS);
 
         assert_eq!(0, U31::MIN.get());
-        assert_eq!(2147483647, U31::MAX.get()); // 2^31 - 1
+        assert_eq!(2_147_483_647, U31::MAX.get()); // 2^31 - 1
         assert_eq!(31, U31::BITS);
 
         assert_eq!(0, U63::MIN.get());
-        assert_eq!(9223372036854775807, U63::MAX.get()); // 2^63 - 1
+        assert_eq!(9_223_372_036_854_775_807, U63::MAX.get()); // 2^63 - 1
         assert_eq!(63, U63::BITS);
     }
 
@@ -309,13 +309,13 @@ mod tests {
         assert!(U15::new(u16::MAX).is_none());
 
         assert!(U31::new(0).is_some());
-        assert!(U31::new(2147483647).is_some());
-        assert!(U31::new(2147483648).is_none());
+        assert!(U31::new(2_147_483_647).is_some());
+        assert!(U31::new(2_147_483_648).is_none());
         assert!(U31::new(u32::MAX).is_none());
 
         assert!(U63::new(0).is_some());
-        assert!(U63::new(9223372036854775807).is_some());
-        assert!(U63::new(9223372036854775808).is_none());
+        assert!(U63::new(9_223_372_036_854_775_807).is_some());
+        assert!(U63::new(9_223_372_036_854_775_808).is_none());
         assert!(U63::new(u64::MAX).is_none());
     }
 
@@ -391,11 +391,11 @@ mod tests {
     fn test_string_parsing() {
         assert_eq!(U15::new(123).unwrap(), "123".parse::<U15>().unwrap());
         assert_eq!(
-            U31::new(1000000).unwrap(),
+            U31::new(1_000_000).unwrap(),
             "1000000".parse::<U31>().unwrap()
         );
         assert_eq!(
-            U63::new(9223372036854775807).unwrap(),
+            U63::new(9_223_372_036_854_775_807).unwrap(),
             "9223372036854775807".parse::<U63>().unwrap()
         );
 

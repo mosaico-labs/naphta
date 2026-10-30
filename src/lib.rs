@@ -8,22 +8,6 @@
 pub use self::int::{U15, U31, U63};
 
 pub mod error;
-#[cfg_attr(
-    test,
-    expect(
-        clippy::unreadable_literal,
-        reason = "benzina's tests, kept as upstream"
-    )
-)]
 mod int;
 #[cfg(feature = "serde")]
-#[cfg_attr(
-    test,
-    expect(
-        clippy::cast_lossless,
-        clippy::cast_possible_truncation,
-        clippy::cast_possible_wrap,
-        reason = "benzina's tests, kept as upstream"
-    )
-)]
 mod serde;

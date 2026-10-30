@@ -98,13 +98,9 @@ mod tests {
             $(
                 #[test]
                 fn $test_name() {
-                    const VALUE: $inner = if ($token_type_inner::MAX as u128) < $inner::MAX as u128 {
-                        $token_type_inner::MAX as $inner
-                    } else {
-                        $inner::MAX
-                    } / 2;
-                    let v = $type::new(VALUE).unwrap();
-                    assert_de_tokens(&v, &[Token::$token_type(VALUE as _)]);
+                    let value = $inner::try_from($token_type_inner::MAX).unwrap_or($inner::MAX) / 2;
+                    let v = $type::new(value).unwrap();
+                    assert_de_tokens(&v, &[Token::$token_type(value.try_into().unwrap())]);
                 }
             )*
         }
