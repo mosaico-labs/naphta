@@ -1,14 +1,29 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+//! Unsigned integer types for SQL databases that only have signed integers.
+//!
+//! [`U15`], [`U31`] and [`U63`] hold the non-negative range of `i16`, `i32` and `i64`, so they
+//! are stored as `SMALLINT`, `INTEGER` and `BIGINT` without loss.
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+pub use self::int::{U15, U31, U63};
+
+pub mod error;
+#[cfg_attr(
+    test,
+    expect(
+        clippy::unreadable_literal,
+        reason = "benzina's tests, kept as upstream"
+    )
+)]
+mod int;
+#[cfg(feature = "serde")]
+#[cfg_attr(
+    test,
+    expect(
+        clippy::cast_lossless,
+        clippy::cast_possible_truncation,
+        clippy::cast_possible_wrap,
+        reason = "benzina's tests, kept as upstream"
+    )
+)]
+mod serde;
