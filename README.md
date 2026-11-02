@@ -6,8 +6,11 @@ Unsigned integer types for SQL databases that only have signed integers.
 
 ## Features
 
+- `sqlx-postgres`: sqlx `Type`, `Encode` and `Decode` for Postgres, including `Option<T>` and arrays.
 - `diesel-postgres`: diesel `FromSql`/`ToSql` for Postgres.
 - `serde`: `Serialize` and `Deserialize`.
+
+Postgres doesn't stop other clients from writing negative values, so add a `CHECK (col >= 0)` constraint to columns holding these types. Reading a negative value returns a decode error rather than a wrong number.
 
 ## Credits
 

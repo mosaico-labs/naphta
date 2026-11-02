@@ -11,14 +11,22 @@ rustdoc-args = ["--cfg", "docsrs"]
 [dependencies]
 diesel = { version = "2.3", default-features = false, features = ["postgres_backend"], optional = true }
 serde_core = { version = "1.0.221", optional = true }
+sqlx = { version = "0.8", default-features = false, features = ["postgres"], optional = true }
 
 [dev-dependencies]
 serde = "1.0.221"
 serde_test = "1"
+sqlx = { version = "0.8", default-features = false, features = ["postgres", "runtime-tokio"] }
+tokio = { version = "1", features = ["macros", "rt"] }
 
 [features]
 diesel-postgres = ["dep:diesel"]
 serde = ["dep:serde_core"]
+sqlx-postgres = ["dep:sqlx"]
+
+[[test]]
+name = "sqlx_postgres"
+required-features = ["sqlx-postgres"]
 
 [lints.rust]
 unreachable_pub = "deny"
