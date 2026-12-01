@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 description = "Unsigned integer types stored as signed SQL integers, for sqlx and diesel"
 license = "MIT"
+repository = "https://github.com/mosaico-labs/naphta"
+documentation = "https://docs.rs/naphta"
 
 [package.metadata.docs.rs]
 all-features = true
