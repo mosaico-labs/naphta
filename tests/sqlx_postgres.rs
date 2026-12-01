@@ -34,15 +34,16 @@ macro_rules! sqlx_postgres_tests {
                 #[ignore = "requires DATABASE_URL"]
                 async fn stored_as_signed() {
                     let mut conn = connect().await;
-                    let sql = format!("SELECT $1 = {}::{}", $type::MAX, $sql_type);
-                    let equal: bool = sqlx::query_scalar(&sql)
+                    let equal: bool = sqlx::query_scalar("SELECT $1 = $2")
                         .bind($type::MAX)
+                        .bind($inner_signed::MAX)
                         .fetch_one(&mut conn)
                         .await
                         .unwrap();
                     assert!(equal);
 
-                    let decoded: $type = sqlx::query_scalar(&format!("SELECT {}::{}", $inner_signed::MAX, $sql_type))
+                    let decoded: $type = sqlx::query_scalar(concat!("SELECT $1::", $sql_type))
+                        .bind($inner_signed::MAX)
                         .fetch_one(&mut conn)
                         .await
                         .unwrap();
@@ -60,7 +61,7 @@ macro_rules! sqlx_postgres_tests {
                         .unwrap();
                     assert_eq!(None, decoded);
 
-                    let decoded: Option<$type> = sqlx::query_scalar(&format!("SELECT NULL::{}", $sql_type))
+                    let decoded: Option<$type> = sqlx::query_scalar(concat!("SELECT NULL::", $sql_type))
                         .fetch_one(&mut conn)
                         .await
                         .unwrap();
@@ -79,7 +80,7 @@ macro_rules! sqlx_postgres_tests {
                         .unwrap();
                     assert_eq!(values, decoded);
 
-                    let result = sqlx::query_scalar::<_, Vec<$type>>(&format!("SELECT ARRAY[0, -1]::{}[]", $sql_type))
+                    let result = sqlx::query_scalar::<_, Vec<$type>>(concat!("SELECT ARRAY[0, -1]::", $sql_type, "[]"))
                         .fetch_one(&mut conn)
                         .await;
                     assert!(result.is_err(), "decoded a negative array element: {result:?}");
@@ -89,7 +90,7 @@ macro_rules! sqlx_postgres_tests {
                 #[ignore = "requires DATABASE_URL"]
                 async fn negative_is_decode_error() {
                     let mut conn = connect().await;
-                    let err = sqlx::query_scalar::<_, $type>(&format!("SELECT (-1)::{}", $sql_type))
+                    let err = sqlx::query_scalar::<_, $type>(concat!("SELECT (-1)::", $sql_type))
                         .fetch_one(&mut conn)
                         .await
                         .unwrap_err();
@@ -103,7 +104,7 @@ macro_rules! sqlx_postgres_tests {
                 #[ignore = "requires DATABASE_URL"]
                 async fn other_width_is_decode_error() {
                     let mut conn = connect().await;
-                    let err = sqlx::query_scalar::<_, $type>(&format!("SELECT 1::{}", $other_sql_type))
+                    let err = sqlx::query_scalar::<_, $type>(concat!("SELECT 1::", $other_sql_type))
                         .fetch_one(&mut conn)
                         .await
                         .unwrap_err();
