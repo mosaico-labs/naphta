@@ -2,6 +2,7 @@
 name = "naphta"
 version = "0.1.0"
 edition = "2024"
+description = "Unsigned integer types stored as signed SQL integers, for sqlx and diesel"
 license = "MIT"
 
 [package.metadata.docs.rs]
