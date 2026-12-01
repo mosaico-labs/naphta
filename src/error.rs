@@ -1,8 +1,13 @@
+//! Error types returned when converting to or parsing [`U15`](crate::U15), [`U31`](crate::U31)
+//! and [`U63`](crate::U63).
+
 use std::{
     error::Error,
     fmt::{self, Display},
 };
 
+/// The error returned when a checked conversion into one of this crate's integer types fails
+/// because the value is out of range.
 #[derive(Debug, Copy, Clone)]
 #[non_exhaustive]
 pub struct TryFromIntError;
@@ -15,9 +20,12 @@ impl Display for TryFromIntError {
 
 impl Error for TryFromIntError {}
 
+/// The error returned when parsing one of this crate's integer types from a string fails.
 #[derive(Debug, Clone)]
 pub enum ParseIntError {
+    /// The string is not a valid unsigned integer of the underlying width.
     Parse(std::num::ParseIntError),
+    /// The string is a valid unsigned integer, but it is larger than the type's maximum.
     OutOfRange(TryFromIntError),
 }
 
