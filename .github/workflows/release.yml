@@ -1,3 +1,21 @@
+# Automated releases with release-plz, set up as in its quickstart:
+# https://release-plz.dev/docs/github/quickstart
+#
+# Runs on every push to `main`. The two jobs run in parallel:
+# - `release-pr` opens or updates a release PR that bumps the version in
+#   Cargo.toml and adds the new commits to CHANGELOG.md.
+# - `release` looks for the `vX.Y.Z` tag of the version in Cargo.toml. If the
+#   tag is missing, it publishes that version to crates.io through trusted
+#   publishing (https://crates.io/docs/trusted-publishing), then creates the
+#   tag and a GitHub release.
+#
+# The version bump is the larger of two checks:
+# - cargo-semver-checks compares the public API with the latest version on
+#   crates.io. A breaking change means a major bump, which is 0.x -> 0.(x+1)
+#   before 1.0 (https://release-plz.dev/docs/semver-check).
+# - Conventional commits (https://www.conventionalcommits.org): `!` or a
+#   `BREAKING CHANGE:` footer means a major bump; `feat:` means a minor bump
+#   from 1.0 on; anything else means a patch bump.
 name: Release
 
 on:
