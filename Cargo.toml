@@ -1,6 +1,6 @@
 [package]
 name = "naphta"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 description = "Unsigned integer types stored as signed SQL integers, for sqlx and diesel"
 license = "MIT"
