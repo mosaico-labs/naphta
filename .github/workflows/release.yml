@@ -42,7 +42,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Run release-plz
-        uses: release-plz/action@v0.5.148
+        uses: release-plz/action@v0.5.149
         with:
           command: release
         env:
@@ -60,7 +60,7 @@ jobs:
     steps:
       - *checkout
       - name: Run release-plz
-        uses: release-plz/action@v0.5.148
+        uses: release-plz/action@v0.5.149
         with:
           command: release-pr
         env:
