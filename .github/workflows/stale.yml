@@ -1,0 +1,23 @@
+name: Stale Pull Requests
+
+on:
+  schedule:
+    - cron: "0 1 * * 3" # Every Wednesday at 01:00 UTC
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mark stale pull requests
+        uses: actions/stale@v11.0.0
+        with:
+          days-before-issue-stale: -1
+          days-before-pr-stale: 7
+          days-before-pr-close: -1
+          stale-pr-label: "stale"
+          stale-pr-message: "This PR has been marked as stale because it has not been updated for one week."
