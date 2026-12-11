@@ -12,9 +12,9 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [dependencies]
-diesel = { version = "2.3", default-features = false, features = ["postgres_backend"], optional = true }
+diesel = { version = "2.3", default-features = false, optional = true }
 serde_core = { version = "1.0.221", optional = true }
-sqlx = { version = "0.9.0", default-features = false, features = ["postgres"], optional = true }
+sqlx = { version = "0.9.0", default-features = false, optional = true }
 
 [dev-dependencies]
 serde = "1.0.221"
@@ -23,13 +23,14 @@ sqlx = { version = "0.9.0", default-features = false, features = ["postgres", "r
 tokio = { version = "1", features = ["macros", "rt"] }
 
 [features]
-diesel-postgres = ["dep:diesel"]
+diesel = ["dep:diesel"]
+postgres = ["diesel?/postgres_backend", "sqlx?/postgres"]
 serde = ["dep:serde_core"]
-sqlx-postgres = ["dep:sqlx"]
+sqlx = ["dep:sqlx"]
 
 [[test]]
 name = "sqlx_postgres"
-required-features = ["sqlx-postgres"]
+required-features = ["sqlx", "postgres"]
 
 [lints.rust]
 rust_2018_idioms = { level = "deny", priority = -1 }
