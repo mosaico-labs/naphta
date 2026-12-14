@@ -15,5 +15,5 @@ pub mod error;
 mod int;
 #[cfg(feature = "serde")]
 mod serde;
-#[cfg(feature = "sqlx-postgres")]
+#[cfg(all(feature = "sqlx", feature = "postgres"))]
 mod sqlx;

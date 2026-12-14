@@ -1,11 +1,11 @@
-#[cfg(feature = "diesel-postgres")]
+#[cfg(all(feature = "diesel", feature = "postgres"))]
 use std::error::Error;
 use std::{
     fmt::{self, Display},
     str::FromStr,
 };
 
-#[cfg(feature = "diesel-postgres")]
+#[cfg(all(feature = "diesel", feature = "postgres"))]
 use diesel::{
     deserialize::{FromSql, FromSqlRow},
     expression::AsExpression,
@@ -37,8 +37,8 @@ macro_rules! impl_numbers {
             #[doc = concat!("assert_eq!(value.get(), 100);")]
             #[doc = "```"]
             #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-            #[cfg_attr(feature = "diesel-postgres", derive(FromSqlRow, AsExpression))]
-            #[cfg_attr(feature = "diesel-postgres", diesel(sql_type = $sql_type))]
+            #[cfg_attr(all(feature = "diesel", feature = "postgres"), derive(FromSqlRow, AsExpression))]
+            #[cfg_attr(all(feature = "diesel", feature = "postgres"), diesel(sql_type = $sql_type))]
             pub struct $type($inner);
 
             impl $type {
@@ -200,7 +200,7 @@ macro_rules! impl_numbers {
                 }
             }
 
-            #[cfg(feature = "diesel-postgres")]
+            #[cfg(all(feature = "diesel", feature = "postgres"))]
             impl FromSql<$sql_type, Pg> for $type {
                 fn from_sql(bytes: PgValue<'_>) -> diesel::deserialize::Result<Self> {
                     let value = <$inner_signed as FromSql<$sql_type, Pg>>::from_sql(bytes)?;
@@ -209,7 +209,7 @@ macro_rules! impl_numbers {
                 }
             }
 
-            #[cfg(feature = "diesel-postgres")]
+            #[cfg(all(feature = "diesel", feature = "postgres"))]
             impl ToSql<$sql_type, Pg> for $type {
                 fn to_sql<'b>(&'b self, out: &mut Output<'b, '_, Pg>) -> diesel::serialize::Result {
                     <$inner_signed as ToSql<$sql_type, Pg>>::to_sql(&self.get_signed(), &mut out.reborrow())
