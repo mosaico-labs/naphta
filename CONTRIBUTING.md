@@ -268,8 +268,8 @@ A PR that fixes a bug or adds a feature includes its tests and docs, and still u
 
 | Scope    | Use it for                                     |
 | -------- | ---------------------------------------------- |
-| `sqlx`   | sqlx support (the `sqlx-postgres` feature)     |
-| `diesel` | diesel support (the `diesel-postgres` feature) |
+| `sqlx`   | sqlx support (the `sqlx` feature)              |
+| `diesel` | diesel support (the `diesel` feature)          |
 | `serde`  | serde support (the `serde` feature)            |
 | `deps`   | Dependency updates of the crate                |
 
