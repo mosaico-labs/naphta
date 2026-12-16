@@ -449,3 +449,147 @@ mod tests {
         assert!(a >= c);
     }
 }
+
+#[cfg(all(test, feature = "diesel-postgres"))]
+mod diesel_tests {
+    use std::num::NonZeroU32;
+
+    use diesel::{
+        deserialize::FromSql,
+        pg::{Pg, PgMetadataLookup, PgTypeMetadata, PgValue},
+        query_builder::bind_collector::{BindCollector, RawBytesBindCollector},
+        serialize::ToSql,
+        sql_types::{Array, BigInt, HasSqlType, Integer, Nullable, SmallInt},
+    };
+
+    use super::{U15, U31, U63};
+    use crate::error::TryFromIntError;
+
+    struct DummyLookup;
+
+    impl PgMetadataLookup for DummyLookup {
+        fn lookup_type(&mut self, _type_name: &str, _schema: Option<&str>) -> PgTypeMetadata {
+            unreachable!("built-in integer types use static OIDs")
+        }
+    }
+
+    fn encode<ST, T>(value: &T) -> (Option<Vec<u8>>, PgTypeMetadata)
+    where
+        Pg: HasSqlType<ST>,
+        T: ToSql<ST, Pg> + ?Sized,
+    {
+        let mut collector = RawBytesBindCollector::<Pg>::new();
+        collector
+            .push_bound_value::<ST, T>(value, &mut DummyLookup)
+            .unwrap();
+        (
+            collector.binds.into_iter().next().unwrap(),
+            collector.metadata.into_iter().next().unwrap(),
+        )
+    }
+
+    fn decode<ST, T>(bytes: &[u8]) -> diesel::deserialize::Result<T>
+    where
+        T: FromSql<ST, Pg>,
+    {
+        let oid = NonZeroU32::new(1).unwrap();
+        T::from_sql(PgValue::new(bytes, &oid))
+    }
+
+    macro_rules! diesel_postgres_tests {
+        ($($type:ident, $inner_signed:ident, $sql_type:ident, $other_inner_signed:ident, $other_sql_type:ident, $test_mod:ident),*) => {
+            $(
+                mod $test_mod {
+                    use super::*;
+
+                    #[test]
+                    fn round_trip() {
+                        for value in [$type::MIN, $type::new(1).unwrap(), $type::MAX] {
+                            let (bytes, _) = encode::<$sql_type, _>(&value);
+                            let decoded: $type = decode::<$sql_type, _>(&bytes.unwrap()).unwrap();
+                            assert_eq!(value, decoded);
+                        }
+                    }
+
+                    #[test]
+                    fn stored_as_signed() {
+                        for value in [$type::MIN, $type::new(1).unwrap(), $type::MAX] {
+                            let (bytes, metadata) = encode::<$sql_type, _>(&value);
+                            let (signed_bytes, signed_metadata) =
+                                encode::<$sql_type, _>(&value.get_signed());
+                            assert_eq!(signed_bytes, bytes);
+                            assert_eq!(signed_metadata, metadata);
+                        }
+
+                        let (signed_bytes, _) = encode::<$sql_type, _>(&$inner_signed::MAX);
+                        let decoded: $type =
+                            decode::<$sql_type, _>(&signed_bytes.unwrap()).unwrap();
+                        assert_eq!($type::MAX, decoded);
+                    }
+
+                    #[test]
+                    fn null() {
+                        let (bytes, _) = encode::<Nullable<$sql_type>, _>(&None::<$type>);
+                        assert_eq!(None, bytes);
+
+                        let decoded: Option<$type> =
+                            <Option<$type> as FromSql<Nullable<$sql_type>, Pg>>::from_nullable_sql(
+                                None,
+                            )
+                            .unwrap();
+                        assert_eq!(None, decoded);
+
+                        let (bytes, _) = encode::<Nullable<$sql_type>, _>(&Some($type::MAX));
+                        let oid = NonZeroU32::new(1).unwrap();
+                        let decoded: Option<$type> =
+                            <Option<$type> as FromSql<Nullable<$sql_type>, Pg>>::from_nullable_sql(
+                                Some(PgValue::new(bytes.as_deref().unwrap(), &oid)),
+                            )
+                            .unwrap();
+                        assert_eq!(Some($type::MAX), decoded);
+                    }
+
+                    #[test]
+                    fn array() {
+                        let values = vec![$type::MIN, $type::MAX];
+                        let (bytes, _) = encode::<Array<$sql_type>, _>(&values);
+                        let decoded: Vec<$type> =
+                            decode::<Array<$sql_type>, _>(&bytes.unwrap()).unwrap();
+                        assert_eq!(values, decoded);
+
+                        let neg_values: Vec<$inner_signed> = vec![0, -1];
+                        let (neg_bytes, _) = encode::<Array<$sql_type>, _>(&neg_values);
+                        let result = decode::<Array<$sql_type>, Vec<$type>>(&neg_bytes.unwrap());
+                        assert!(result.is_err(), "decoded a negative array element: {result:?}");
+                    }
+
+                    #[test]
+                    fn negative_is_decode_error() {
+                        let (bytes, _) = encode::<$sql_type, _>(&(-1 as $inner_signed));
+                        let err = decode::<$sql_type, $type>(&bytes.unwrap()).unwrap_err();
+                        assert!(
+                            err.is::<TryFromIntError>(),
+                            "unexpected error type: {err:?}"
+                        );
+                    }
+
+                    #[test]
+                    fn other_width_is_decode_error() {
+                        let (bytes, _) = encode::<$other_sql_type, _>(&(1 as $other_inner_signed));
+                        let err = decode::<$sql_type, $type>(&bytes.unwrap()).unwrap_err();
+                        assert!(
+                            !err.is::<TryFromIntError>(),
+                            "expected size mismatch error, got {err:?}"
+                        );
+                    }
+                }
+            )*
+        }
+    }
+
+    diesel_postgres_tests! {
+        U15, i16, SmallInt, i32, Integer, u15,
+        U31, i32, Integer, i64, BigInt, u31,
+        U63, i64, BigInt, i16, SmallInt, u63
+    }
+}
