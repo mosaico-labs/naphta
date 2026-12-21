@@ -1,6 +1,7 @@
 #[cfg(feature = "diesel-postgres")]
 use std::error::Error;
 use std::{
+    cmp::Ordering,
     fmt::{self, Display},
     str::FromStr,
 };
@@ -35,6 +36,7 @@ macro_rules! impl_numbers {
             #[doc = ""]
             #[doc = concat!("let value = ", stringify!($type), "::new(100).unwrap();")]
             #[doc = concat!("assert_eq!(value.get(), 100);")]
+            #[doc = "assert!(value == 100 && value < 200);"]
             #[doc = "```"]
             #[derive(Debug, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
             #[cfg_attr(feature = "diesel-postgres", derive(FromSqlRow, AsExpression))]
@@ -157,6 +159,30 @@ macro_rules! impl_numbers {
                         .parse::<$inner>()
                         .map_err(ParseIntError::Parse)
                         .and_then(|value| value.try_into().map_err(ParseIntError::OutOfRange))
+                }
+            }
+
+            impl PartialEq<$inner> for $type {
+                fn eq(&self, other: &$inner) -> bool {
+                    self.get() == *other
+                }
+            }
+
+            impl PartialEq<$type> for $inner {
+                fn eq(&self, other: &$type) -> bool {
+                    *self == other.get()
+                }
+            }
+
+            impl PartialOrd<$inner> for $type {
+                fn partial_cmp(&self, other: &$inner) -> Option<Ordering> {
+                    Some(self.get().cmp(other))
+                }
+            }
+
+            impl PartialOrd<$type> for $inner {
+                fn partial_cmp(&self, other: &$type) -> Option<Ordering> {
+                    Some(self.cmp(&other.get()))
                 }
             }
 
@@ -426,14 +452,14 @@ mod tests {
 
     #[test]
     fn test_from_primitive_numbers() {
-        assert_eq!(U15::new(u8::MAX.into()).unwrap(), u8::MAX.into());
+        assert_eq!(U15::new(u8::MAX.into()).unwrap(), U15::from(u8::MAX));
 
-        assert_eq!(U31::new(u8::MAX.into()).unwrap(), u8::MAX.into());
-        assert_eq!(U31::new(u16::MAX.into()).unwrap(), u16::MAX.into());
+        assert_eq!(U31::new(u8::MAX.into()).unwrap(), U31::from(u8::MAX));
+        assert_eq!(U31::new(u16::MAX.into()).unwrap(), U31::from(u16::MAX));
 
-        assert_eq!(U63::new(u8::MAX.into()).unwrap(), u8::MAX.into());
-        assert_eq!(U63::new(u16::MAX.into()).unwrap(), u16::MAX.into());
-        assert_eq!(U63::new(u32::MAX.into()).unwrap(), u32::MAX.into());
+        assert_eq!(U63::new(u8::MAX.into()).unwrap(), U63::from(u8::MAX));
+        assert_eq!(U63::new(u16::MAX.into()).unwrap(), U63::from(u16::MAX));
+        assert_eq!(U63::new(u32::MAX.into()).unwrap(), U63::from(u32::MAX));
     }
 
     #[test]
@@ -447,5 +473,35 @@ mod tests {
         assert_eq!(a, c);
         assert!(a <= c);
         assert!(a >= c);
+    }
+
+    macro_rules! primitive_comparison_tests {
+        ($($type:ident, $inner:ident, $test_name:ident),*) => {
+            $(
+                #[test]
+                fn $test_name() {
+                    let value = $type::new(100).unwrap();
+                    assert_eq!(value, 100);
+                    assert_eq!(100, value);
+                    assert_ne!(value, 101);
+                    assert!(value > 99 && value < 101);
+                    assert!(99 < value && 101 > value);
+
+                    assert_eq!($type::MIN, 0);
+                    assert_eq!($type::MAX, $inner::MAX >> 1);
+
+                    let above_max = ($inner::MAX >> 1) + 1;
+                    assert_ne!($type::MAX, above_max);
+                    assert!($type::MAX < above_max);
+                    assert!($inner::MAX > $type::MAX);
+                }
+            )*
+        }
+    }
+
+    primitive_comparison_tests! {
+        U15, u16, test_primitive_comparison_u15,
+        U31, u32, test_primitive_comparison_u31,
+        U63, u64, test_primitive_comparison_u63
     }
 }
