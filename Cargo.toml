@@ -17,6 +17,8 @@ serde_core = { version = "1.0.221", optional = true }
 sqlx = { version = "0.9.0", default-features = false, features = ["postgres"], optional = true }
 
 [dev-dependencies]
+diesel = { version = "2.3", default-features = false, features = ["postgres_backend", "i-implement-a-third-party-backend-and-opt-into-breaking-changes"] }
+diesel-async = { version = "0.10", features = ["postgres"] }
 serde = "1.0.221"
 serde_test = "1"
 sqlx = { version = "0.9.0", default-features = false, features = ["postgres", "runtime-tokio"] }
@@ -26,6 +28,10 @@ tokio = { version = "1", features = ["macros", "rt"] }
 diesel-postgres = ["dep:diesel"]
 serde = ["dep:serde_core"]
 sqlx-postgres = ["dep:sqlx"]
+
+[[test]]
+name = "diesel_postgres"
+required-features = ["diesel-postgres"]
 
 [[test]]
 name = "sqlx_postgres"
